@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CORS &amp; CSP Preflight Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand">CORS &amp; CSP Preflight Lab</a>
+      <div class="topbar-controls">
+        <span class="storage-indicator" id="storageIndicator">Storage: checking</span>
+        <button type="button" class="motion-toggle" id="motionToggle" aria-pressed="false">Motion: On</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="masthead">
+      <div class="masthead-left">
+        <h1>Debug browser CORS preflights and CSP blocks before deploy</h1>
+        <p class="masthead-copy">
+          Simulate exact Fetch preflight triggers, catch wildcard credential conflicts and CDN cache poisoning, probe resource URLs against Content-Security-Policy directives, and copy hardened headers.
+        </p>
+      </div>
+      <div class="masthead-right">
+        <div class="verdict-header">
+          <span class="verdict-label">Current policy verdict</span>
+          <strong class="verdict-value" id="verdictValue">Loading</strong>
+        </div>
+        <div class="score-bar-track" aria-hidden="true">
+          <div class="score-bar-fill" id="scoreBarFill" style="width: 0%"></div>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-cell">
+            <span class="metric-label">Health score</span>
+            <strong class="metric-number" id="metricScore">--</strong>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">Preflight check</span>
+            <strong class="metric-number" id="metricPreflight">--</strong>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">Audit findings</span>
+            <strong class="metric-number" id="metricFindings">--</strong>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">Probes allowed</span>
+            <strong class="metric-number" id="metricProbes">--</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="studio-grid">
+      <aside class="control-rail">
+        <div class="rail-block">
+          <h2>Failure scenarios</h2>
+          <div class="scenario-list" id="scenarioList" role="listbox" aria-label="Preset scenarios"></div>
+        </div>
+
+        <div class="rail-block">
+          <h2>Preflight trace</h2>
+          <p class="rail-note" id="preflightSummary">Select a scenario to inspect Fetch preflight rules.</p>
+          <ul class="trace-list" id="preflightReasons"></ul>
+        </div>
+
+        <div class="rail-actions">
+          <button type="button" class="btn-primary" id="runAuditBtn">Run policy audit</button>
+        </div>
+      </aside>
+
+      <div class="stage">
+        <nav class="tab-bar" role="tablist" aria-label="Workspace views">
+          <button type="button" class="tab-btn active" data-tab="findings" role="tab" aria-selected="true">Findings &amp; probes</button>
+          <button type="button" class="tab-btn" data-tab="editor" role="tab" aria-selected="false">Request &amp; headers</button>
+          <button type="button" class="tab-btn" data-tab="patches" role="tab" aria-selected="false">Safe header patches</button>
+          <button type="button" class="tab-btn" data-tab="history" role="tab" aria-selected="false">Recent audits</button>
+        </nav>
+
+        <section class="tab-panel active" id="panel-findings" role="tabpanel">
+          <div class="panel-section">
+            <div class="section-head">
+              <h2>Policy audit findings</h2>
+              <span class="section-meta" id="findingsMeta">0 issues</span>
+            </div>
+            <div class="findings-stream" id="findingsStream"></div>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-head">
+              <h2>CSP resource probe simulation</h2>
+              <span class="section-meta" id="probesMeta">0 probes</span>
+            </div>
+            <div class="probe-stream" id="probeStream"></div>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="panel-editor" role="tabpanel">
+          <div class="panel-section">
+            <h2>Browser request parameters</h2>
+            <div class="form-grid">
+              <label class="field">
+                <span>Scenario label</span>
+                <input type="text" id="inputScenarioLabel" />
+              </label>
+              <label class="field">
+                <span>Request origin</span>
+                <input type="text" id="inputOrigin" />
+              </label>
+              <label class="field">
+                <span>Target API URL</span>
+                <input type="text" id="inputTargetUrl" />
+              </label>
+              <label class="field">
+                <span>HTTP method</span>
+                <select id="inputMethod">
+                  <option value="GET">GET</option>
+                  <option value="POST">POST</option>
+                  <option value="PUT">PUT</option>
+                  <option value="PATCH">PATCH</option>
+                  <option value="DELETE">DELETE</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Content-Type</span>
+                <input type="text" id="inputContentType" />
+              </label>
+              <label class="field">
+                <span>Credentials mode</span>
+                <select id="inputCredentials">
+                  <option value="omit">omit</option>
+                  <option value="same-origin">same-origin</option>
+                  <option value="include">include</option>
+                </select>
+              </label>
+              <label class="field field-wide">
+                <span>Request headers (comma separated)</span>
+                <input type="text" id="inputRequestHeaders" />
+              </label>
+            </div>
+          </div>
+
+          <div class="panel-section">
+            <h2>Server response headers</h2>
+            <div class="form-grid">
+              <label class="field">
+                <span>Access-Control-Allow-Origin</span>
+                <input type="text" id="inputAllowOrigin" />
+              </label>
+              <label class="field">
+                <span>Access-Control-Allow-Methods</span>
+                <input type="text" id="inputAllowMethods" />
+              </label>
+              <label class="field">
+                <span>Access-Control-Allow-Headers</span>
+                <input type="text" id="inputAllowHeaders" />
+              </label>
+              <label class="field">
+                <span>Access-Control-Allow-Credentials</span>
+                <select id="inputAllowCredentials">
+                  <option value="true">true</option>
+                  <option value="false">false</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Access-Control-Max-Age (seconds)</span>
+                <input type="text" id="inputMaxAge" />
+              </label>
+              <label class="field">
+                <span>Vary header</span>
+                <input type="text" id="inputVary" />
+              </label>
+              <label class="field field-wide">
+                <span>Content-Security-Policy header</span>
+                <textarea id="inputCspHeader" rows="3"></textarea>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="panel-patches" role="tabpanel">
+          <div class="panel-section">
+            <div class="section-head">
+              <h2>Production header patches</h2>
+              <div class="segmented" id="patchSelector" role="tablist" aria-label="Target platform">
+                <button type="button" class="seg-btn active" data-patch="express">Express / Node.js</button>
+                <button type="button" class="seg-btn" data-patch="nginx">Nginx</button>
+                <button type="button" class="seg-btn" data-patch="traefik">Traefik / Dokploy</button>
+              </div>
+            </div>
+            <div class="code-stage">
+              <div class="code-toolbar">
+                <span id="patchFilename">cors-csp-middleware.js</span>
+                <button type="button" class="copy-btn" id="copyPatchBtn">Copy snippet</button>
+              </div>
+              <pre><code id="patchCode"></code></pre>
+            </div>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="panel-history" role="tabpanel">
+          <div class="panel-section">
+            <div class="section-head">
+              <h2>Persisted policy audits</h2>
+              <span class="section-meta" id="historyMeta">0 records</span>
+            </div>
+            <div class="history-stream" id="historyStream"></div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

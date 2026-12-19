@@ -1,0 +1,23 @@
+{
+  "name": "cors-csp-preflight-lab",
+  "version": "1.0.0",
+  "description": "HTTP CORS Preflight & Content-Security-Policy (CSP) auditor, resource probe simulator, and safe header patch generator.",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/src/server.js",
+    "test": "tsc && node --test dist/tests/engine.test.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.10",
+    "@types/pg": "^8.11.10",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
